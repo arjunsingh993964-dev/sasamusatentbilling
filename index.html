@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,37 +7,41 @@
 <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 <style>
   :root{--bg:#f4f6fb;--card:#fff;--pri:#2f55d4;--pri2:#4f7cf0;--txt:#1b2238;--mut:#6b7590;--ok:#12a150;--bad:#d93a3a;--line:#e4e8f2}
-  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
   body{background:var(--bg);color:var(--txt);min-height:100vh;display:flex;justify-content:center}
   .app{width:100%;max-width:440px;min-height:100vh}
-  .hero{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:36px 22px 60px;border-radius:0 0 28px 28px}
+  .hero{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:34px 22px 62px;border-radius:0 0 28px 28px}
   .hero h1{font-size:22px}
-  .hero p{opacity:.85;font-size:14px;margin-top:4px}
-  .wrap{padding:0 18px 30px;margin-top:-36px}
+  .hero p{opacity:.9;font-size:14px;margin-top:6px}
+  .hero .hi{color:#fff;opacity:.8}
+  .wrap{padding:0 18px 30px;margin-top:-38px}
   .card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 6px 20px rgba(30,50,120,.08);margin-bottom:16px}
-  .card h3{font-size:15px;margin-bottom:10px}
+  .card h3{font-size:16px;margin-bottom:12px}
+  .hi{display:block;font-size:.82em;font-weight:400;color:var(--mut);margin-top:2px}
   .names{display:flex;flex-direction:column;gap:8px}
   .name{padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
   .name.sel{border-color:var(--pri);background:#eef2ff;font-weight:600}
   .name.sel::after{content:"✓";color:var(--pri)}
-  button{width:100%;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:600;cursor:pointer;margin-top:14px;background:var(--pri);color:#fff}
+  button{width:100%;border:none;border-radius:12px;padding:13px;font-size:16px;font-weight:600;cursor:pointer;margin-top:14px;background:var(--pri);color:#fff;line-height:1.3}
+  button .hi{color:#fff;opacity:.8}
   button.ghost{background:transparent;color:var(--pri);margin-top:6px}
+  button.ghost .hi{color:var(--pri)}
   button:disabled{opacity:.5}
   .otp input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:14px;text-align:center;letter-spacing:10px;font-size:22px;outline:none}
-  .otp label{font-size:14px;color:var(--mut);display:block;margin-bottom:10px}
+  .otp .info{font-size:15px;margin-bottom:12px}
   .msg{font-size:13px;margin-top:10px;min-height:18px;color:var(--mut)}
-  .msg.err{color:var(--bad)}
+  .msg.err{color:var(--bad)} .msg.err .hi{color:var(--bad)}
   .hidden{display:none}
-  .due-label{font-size:13px;color:var(--mut)}
-  .due{font-size:40px;font-weight:700;margin:4px 0}
+  .due{font-size:40px;font-weight:700;margin:6px 0}
   .due.zero{color:var(--ok)}
   .row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
   .row:last-child{border-bottom:none}
-  .row small{color:var(--mut);display:block;font-size:12px}
-  .tag{font-size:12px;padding:3px 9px;border-radius:20px;background:#e6f7ee;color:var(--ok);font-weight:600}
-  .top{display:flex;justify-content:space-between;align-items:center}
+  .tag{font-size:12px;padding:4px 10px;border-radius:20px;background:#e6f7ee;color:var(--ok);font-weight:600;text-align:center}
+  .tag .hi{color:var(--ok)}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .out{background:rgba(255,255,255,.2);width:auto;padding:8px 14px;margin:0;font-size:13px}
   .banner{background:#e6f7ee;color:var(--ok);padding:10px;text-align:center;font-size:14px;font-weight:600}
+  .banner .hi{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -45,19 +49,22 @@
 
   <!-- LOGIN -->
   <div id="loginView">
-    <div class="hero"><h1>Sasamusa Rent Billing</h1><p>Apna naam chunein aur login karein</p></div>
+    <div class="hero">
+      <h1>Sasamusa Rent Billing</h1>
+      <p>Select your name and log in<span class="hi">(अपना नाम चुनें और लॉगिन करें)</span></p>
+    </div>
     <div class="wrap">
       <div class="card" id="stepName">
-        <h3>Apna naam chunein</h3>
-        <div class="names" id="names"><div class="msg">Load ho raha hai...</div></div>
-        <button id="sendBtn" disabled>OTP Bhejein</button>
+        <h3>Select your name<span class="hi">(अपना नाम चुनें)</span></h3>
+        <div class="names" id="names"><div class="msg">Loading...<span class="hi">(लोड हो रहा है...)</span></div></div>
+        <button id="sendBtn" disabled>Send OTP<span class="hi">(OTP भेजें)</span></button>
         <div class="msg" id="msg1"></div>
       </div>
       <div class="card otp hidden" id="stepOtp">
-        <label id="otpInfo"></label>
+        <div class="info" id="otpInfo"></div>
         <input id="otp" type="tel" inputmode="numeric" maxlength="6" placeholder="••••••">
-        <button id="verifyBtn">Login Karein</button>
-        <button class="ghost" id="backBtn">Wapas</button>
+        <button id="verifyBtn">Log in<span class="hi">(लॉगिन करें)</span></button>
+        <button class="ghost" id="backBtn">Back<span class="hi">(वापस)</span></button>
         <div class="msg" id="msg2"></div>
       </div>
     </div>
@@ -65,49 +72,73 @@
 
   <!-- DASHBOARD -->
   <div id="dashView" class="hidden">
-    <div id="paidBanner" class="banner hidden">Payment mil gaya. Shukriya!</div>
+    <div id="paidBanner" class="banner hidden"></div>
     <div class="hero">
-      <div class="top"><h1 id="hello"></h1><button class="out" id="logoutBtn">Logout</button></div>
+      <div class="top">
+        <h1 id="hello"></h1>
+        <button class="out" id="logoutBtn">Logout<span class="hi">(लॉगआउट)</span></button>
+      </div>
       <p>Sasamusa Rent Billing</p>
     </div>
     <div class="wrap">
       <div class="card">
-        <div class="due-label">Aapko dena hai</div>
+        <div>Amount due<span class="hi">(आपको कितना देना है)</span></div>
         <div class="due" id="dueAmt">₹0</div>
-        <div class="due-label" id="dueNote"></div>
-        <button id="payBtn">Abhi Pay Karein</button>
+        <div id="dueNote"></div>
+        <button id="payBtn">Pay Now<span class="hi">(अभी पेमेंट करें)</span></button>
         <div class="msg" id="msg3"></div>
       </div>
-      <div class="card"><h3>Payment history</h3><div id="history"></div></div>
+      <div class="card">
+        <h3>Payment history<span class="hi">(पेमेंट का इतिहास)</span></h3>
+        <div id="history"></div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
 /* ====== SETTINGS ====== */
-const API_BASE = "https://sasamusa-api.YOUR-NAME.workers.dev"; // apne Worker ka URL
-const CASHFREE_MODE = "sandbox"; // live par "production"
+const API_BASE = "https://jolly-disk-478bsasamusarent.ankiteeepad009.workers.dev";
+const CASHFREE_MODE = "sandbox"; // live: "production"
 
 const $ = id => document.getElementById(id);
 let tenantId = null;
 let token = localStorage.getItem("srb_token") || "";
 
 const rupee = v => "₹" + Number(v).toLocaleString("en-IN");
-const say = (id, t, err) => { const e = $(id); e.textContent = t; e.className = "msg" + (err ? " err" : ""); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// pair = [English, Hindi]
+const bi = p => Array.isArray(p) ? `${esc(p[0])}${p[1] ? `<span class="hi">${esc(p[1])}</span>` : ""}` : esc(p);
+const say = (id, p, err) => { const e = $(id); e.innerHTML = p ? bi(p) : ""; e.className = "msg" + (err ? " err" : ""); };
+
+/* Server ke messages ko English + Hindi me badlo */
+const ERR = [
+  ["OTP expire",      ["OTP expired. Please send it again.", "(OTP खत्म हो गया। दोबारा भेजें।)"]],
+  ["OTP galat",       ["Wrong OTP.", "(OTP गलत है।)"]],
+  ["Aaj ke OTP",      ["Today's OTP limit is over. Try tomorrow.", "(आज के OTP खत्म। कल कोशिश करें।)"]],
+  ["number abhi add", ["Your number is not added yet. Contact the owner.", "(आपका नंबर अभी जुड़ा नहीं है। मालिक से संपर्क करें।)"]],
+  ["Bahut galat",     ["Too many wrong tries. Request a new OTP.", "(बहुत गलत कोशिश। नया OTP मंगवाएं।)"]],
+  ["OTP bhej nahi",   ["Could not send OTP. Try again later.", "(OTP नहीं भेज पाए। बाद में कोशिश करें।)"]],
+  ["Payment shuru",   ["Could not start payment. Try again.", "(पेमेंट शुरू नहीं हो पाया। दोबारा कोशिश करें।)"]],
+  ["koi baaki nahi",  ["Nothing is due.", "(आपका कुछ बाकी नहीं है।)"]],
+  ["Dobara login",    ["Please log in again.", "(कृपया दोबारा लॉगिन करें।)"]],
+  ["Internet ya",     ["Internet or server problem.", "(इंटरनेट या सर्वर की दिक्कत।)"]],
+];
+const tr = m => { const f = ERR.find(x => m.includes(x[0])); return f ? f[1] : ["Something went wrong.", "(कुछ गड़बड़ हुई।)"]; };
 
 async function api(path, body, auth) {
   const opt = { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" } };
   if (auth) opt.headers.Authorization = "Bearer " + token;
   if (body) opt.body = JSON.stringify(body);
   let r;
-  try { r = await fetch(API_BASE + path, opt); } catch { throw new Error("Internet ya server ki dikkat"); }
+  try { r = await fetch(API_BASE + path, opt); }
+  catch { const e = new Error("Internet ya server"); e.status = 0; throw e; }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error || "Kuch gadbad hui"); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(j.error || "error"); e.status = r.status; throw e; }
   return j;
 }
 
-/* ---- 12 naam load ---- */
+/* ---- Load names ---- */
 async function loadNames() {
   try {
     const list = await api("/api/tenants");
@@ -119,19 +150,19 @@ async function loadNames() {
       $("sendBtn").disabled = false;
       say("msg1", "");
     });
-  } catch (e) { $("names").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+  } catch (e) { $("names").innerHTML = `<div class="msg err">${bi(tr(e.message))}</div>`; }
 }
 
-/* ---- OTP bhejo ---- */
+/* ---- Send OTP ---- */
 $("sendBtn").onclick = async () => {
-  $("sendBtn").disabled = true; say("msg1", "OTP bhej rahe hain...");
+  $("sendBtn").disabled = true; say("msg1", ["Sending OTP...", "(OTP भेज रहे हैं...)"]);
   try {
     const { masked } = await api("/api/send-otp", { tenant_id: tenantId });
-    $("otpInfo").textContent = "OTP bheja gaya " + masked;
+    $("otpInfo").innerHTML = `OTP sent to ${esc(masked)}<span class="hi">(OTP ${esc(masked)} पर भेजा गया)</span>`;
     $("stepName").classList.add("hidden");
     $("stepOtp").classList.remove("hidden");
     $("otp").focus(); say("msg1", "");
-  } catch (e) { say("msg1", e.message, true); }
+  } catch (e) { say("msg1", tr(e.message), true); }
   $("sendBtn").disabled = false;
 };
 
@@ -141,44 +172,46 @@ $("backBtn").onclick = () => {
   $("otp").value = ""; say("msg2", "");
 };
 
-/* ---- OTP verify ---- */
+/* ---- Verify OTP ---- */
 $("verifyBtn").onclick = async () => {
   const otp = $("otp").value.trim();
-  if (otp.length !== 6) return say("msg2", "6 digit OTP daalein", true);
-  $("verifyBtn").disabled = true; say("msg2", "Check ho raha hai...");
+  if (otp.length !== 6) return say("msg2", ["Enter the 6-digit OTP.", "(6 अंकों का OTP डालें।)"], true);
+  $("verifyBtn").disabled = true; say("msg2", ["Checking...", "(जाँच हो रही है...)"]);
   try {
     token = (await api("/api/verify-otp", { tenant_id: tenantId, otp })).token;
-    localStorage.setItem("srb_token", token);
+    localStorage.setItem("srb_token", token);   // login yaad rahega
     await loadDash();
-  } catch (e) { say("msg2", e.message, true); }
+  } catch (e) { say("msg2", tr(e.message), true); }
   $("verifyBtn").disabled = false;
 };
 
-/* ---- Dashboard (sirf apna data) ---- */
+/* ---- Dashboard (only own data) ---- */
 async function loadDash() {
   let d;
   try { d = await api("/api/me", null, true); }
-  catch (e) { return logout(); }
-  $("hello").textContent = "Namaste, " + d.name;
+  catch (e) { if (e.status === 401) logout(); return; }  // sirf galat/expired token par logout
+  $("hello").innerHTML = `Hello, ${esc(d.name)}<span class="hi">(नमस्ते, ${esc(d.name)})</span>`;
   $("dueAmt").textContent = rupee(d.due);
   $("dueAmt").className = "due" + (d.due <= 0 ? " zero" : "");
-  $("dueNote").textContent = d.due <= 0 ? "Aapka koi paisa baaki nahi hai" : "Neeche se pay karein";
+  $("dueNote").innerHTML = bi(d.due <= 0
+    ? ["Nothing is pending. Thank you!", "(आपका कुछ बाकी नहीं है। धन्यवाद!)"]
+    : ["Please pay below.", "(कृपया नीचे से पेमेंट करें।)"]);
   $("payBtn").classList.toggle("hidden", d.due <= 0);
   $("history").innerHTML = d.history.map(h => {
     const dt = new Date(h.created_at.replace(" ", "T") + "Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-    return `<div class="row"><span>${dt}<small>${rupee(h.amount)}</small></span><span class="tag">Paid</span></div>`;
-  }).join("") || "<div class='msg'>Abhi koi payment nahi</div>";
+    return `<div class="row"><span>${dt}<span class="hi">${rupee(h.amount)}</span></span><span class="tag">Paid<span class="hi">(जमा)</span></span></div>`;
+  }).join("") || `<div class="msg">${bi(["No payments yet.", "(अभी कोई पेमेंट नहीं।)"])}</div>`;
   $("loginView").classList.add("hidden");
   $("dashView").classList.remove("hidden");
 }
 
 /* ---- Cashfree payment ---- */
 $("payBtn").onclick = async () => {
-  $("payBtn").disabled = true; say("msg3", "Payment page khul raha hai...");
+  $("payBtn").disabled = true; say("msg3", ["Opening payment page...", "(पेमेंट पेज खुल रहा है...)"]);
   try {
     const { payment_session_id } = await api("/api/create-order", {}, true);
     Cashfree({ mode: CASHFREE_MODE }).checkout({ paymentSessionId: payment_session_id, redirectTarget: "_self" });
-  } catch (e) { say("msg3", e.message, true); }
+  } catch (e) { say("msg3", tr(e.message), true); }
   $("payBtn").disabled = false;
 };
 
@@ -197,8 +230,9 @@ loadNames();
 if (token) {
   loadDash().then(() => {
     if (new URLSearchParams(location.search).get("order_id")) {
-      $("paidBanner").classList.remove("hidden");
-      $("paidBanner").textContent = "Payment ho gaya to kuch der me due update ho jayega.";
+      const b = $("paidBanner");
+      b.innerHTML = bi(["Payment received. Your due will update shortly.", "(पेमेंट मिल गया। कुछ देर में बकाया अपडेट होगा।)"]);
+      b.classList.remove("hidden");
       history.replaceState({}, "", location.pathname);
       setTimeout(loadDash, 5000);
     }

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sasamusa Rent Billing</title>
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--pri:#2f55d4;--pri2:#4f7cf0;--txt:#1b2238;--mut:#6b7590;--ok:#12a150;--bad:#d93a3a;--line:#e4e8f2}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{background:var(--bg);color:var(--txt);min-height:100vh;display:flex;justify-content:center}
+  .app{width:100%;max-width:440px;min-height:100vh}
+  .hero{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:36px 22px 60px;border-radius:0 0 28px 28px}
+  .hero h1{font-size:22px}
+  .hero p{opacity:.85;font-size:14px;margin-top:4px}
+  .wrap{padding:0 18px 30px;margin-top:-36px}
+  .card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 6px 20px rgba(30,50,120,.08);margin-bottom:16px}
+  .card h3{font-size:15px;margin-bottom:10px}
+  .names{display:flex;flex-direction:column;gap:8px}
+  .name{padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+  .name.sel{border-color:var(--pri);background:#eef2ff;font-weight:600}
+  .name.sel::after{content:"✓";color:var(--pri)}
+  button{width:100%;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:600;cursor:pointer;margin-top:14px;background:var(--pri);color:#fff}
+  button.ghost{background:transparent;color:var(--pri);margin-top:6px}
+  button:disabled{opacity:.5}
+  .otp input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:14px;text-align:center;letter-spacing:10px;font-size:22px;outline:none}
+  .otp label{font-size:14px;color:var(--mut);display:block;margin-bottom:10px}
+  .msg{font-size:13px;margin-top:10px;min-height:18px;color:var(--mut)}
+  .msg.err{color:var(--bad)}
+  .hidden{display:none}
+  .due-label{font-size:13px;color:var(--mut)}
+  .due{font-size:40px;font-weight:700;margin:4px 0}
+  .due.zero{color:var(--ok)}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .row:last-child{border-bottom:none}
+  .row small{color:var(--mut);display:block;font-size:12px}
+  .tag{font-size:12px;padding:3px 9px;border-radius:20px;background:#e6f7ee;color:var(--ok);font-weight:600}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .out{background:rgba(255,255,255,.2);width:auto;padding:8px 14px;margin:0;font-size:13px}
+  .banner{background:#e6f7ee;color:var(--ok);padding:10px;text-align:center;font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- LOGIN -->
+  <div id="loginView">
+    <div class="hero"><h1>Sasamusa Rent Billing</h1><p>Apna naam chunein aur login karein</p></div>
+    <div class="wrap">
+      <div class="card" id="stepName">
+        <h3>Apna naam chunein</h3>
+        <div class="names" id="names"><div class="msg">Load ho raha hai...</div></div>
+        <button id="sendBtn" disabled>OTP Bhejein</button>
+        <div class="msg" id="msg1"></div>
+      </div>
+      <div class="card otp hidden" id="stepOtp">
+        <label id="otpInfo"></label>
+        <input id="otp" type="tel" inputmode="numeric" maxlength="6" placeholder="••••••">
+        <button id="verifyBtn">Login Karein</button>
+        <button class="ghost" id="backBtn">Wapas</button>
+        <div class="msg" id="msg2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashView" class="hidden">
+    <div id="paidBanner" class="banner hidden">Payment mil gaya. Shukriya!</div>
+    <div class="hero">
+      <div class="top"><h1 id="hello"></h1><button class="out" id="logoutBtn">Logout</button></div>
+      <p>Sasamusa Rent Billing</p>
+    </div>
+    <div class="wrap">
+      <div class="card">
+        <div class="due-label">Aapko dena hai</div>
+        <div class="due" id="dueAmt">₹0</div>
+        <div class="due-label" id="dueNote"></div>
+        <button id="payBtn">Abhi Pay Karein</button>
+        <div class="msg" id="msg3"></div>
+      </div>
+      <div class="card"><h3>Payment history</h3><div id="history"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====== SETTINGS ====== */
+const API_BASE = "https://sasamusa-api.YOUR-NAME.workers.dev"; // apne Worker ka URL
+const CASHFREE_MODE = "sandbox"; // live par "production"
+
+const $ = id => document.getElementById(id);
+let tenantId = null;
+let token = localStorage.getItem("srb_token") || "";
+
+const rupee = v => "₹" + Number(v).toLocaleString("en-IN");
+const say = (id, t, err) => { const e = $(id); e.textContent = t; e.className = "msg" + (err ? " err" : ""); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(path, body, auth) {
+  const opt = { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" } };
+  if (auth) opt.headers.Authorization = "Bearer " + token;
+  if (body) opt.body = JSON.stringify(body);
+  let r;
+  try { r = await fetch(API_BASE + path, opt); } catch { throw new Error("Internet ya server ki dikkat"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || "Kuch gadbad hui"); e.status = r.status; throw e; }
+  return j;
+}
+
+/* ---- 12 naam load ---- */
+async function loadNames() {
+  try {
+    const list = await api("/api/tenants");
+    $("names").innerHTML = list.map(t => `<div class="name" data-id="${t.id}">${esc(t.name)}</div>`).join("");
+    document.querySelectorAll(".name").forEach(el => el.onclick = () => {
+      document.querySelectorAll(".name").forEach(x => x.classList.remove("sel"));
+      el.classList.add("sel");
+      tenantId = Number(el.dataset.id);
+      $("sendBtn").disabled = false;
+      say("msg1", "");
+    });
+  } catch (e) { $("names").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+}
+
+/* ---- OTP bhejo ---- */
+$("sendBtn").onclick = async () => {
+  $("sendBtn").disabled = true; say("msg1", "OTP bhej rahe hain...");
+  try {
+    const { masked } = await api("/api/send-otp", { tenant_id: tenantId });
+    $("otpInfo").textContent = "OTP bheja gaya " + masked;
+    $("stepName").classList.add("hidden");
+    $("stepOtp").classList.remove("hidden");
+    $("otp").focus(); say("msg1", "");
+  } catch (e) { say("msg1", e.message, true); }
+  $("sendBtn").disabled = false;
+};
+
+$("backBtn").onclick = () => {
+  $("stepOtp").classList.add("hidden");
+  $("stepName").classList.remove("hidden");
+  $("otp").value = ""; say("msg2", "");
+};
+
+/* ---- OTP verify ---- */
+$("verifyBtn").onclick = async () => {
+  const otp = $("otp").value.trim();
+  if (otp.length !== 6) return say("msg2", "6 digit OTP daalein", true);
+  $("verifyBtn").disabled = true; say("msg2", "Check ho raha hai...");
+  try {
+    token = (await api("/api/verify-otp", { tenant_id: tenantId, otp })).token;
+    localStorage.setItem("srb_token", token);
+    await loadDash();
+  } catch (e) { say("msg2", e.message, true); }
+  $("verifyBtn").disabled = false;
+};
+
+/* ---- Dashboard (sirf apna data) ---- */
+async function loadDash() {
+  let d;
+  try { d = await api("/api/me", null, true); }
+  catch (e) { return logout(); }
+  $("hello").textContent = "Namaste, " + d.name;
+  $("dueAmt").textContent = rupee(d.due);
+  $("dueAmt").className = "due" + (d.due <= 0 ? " zero" : "");
+  $("dueNote").textContent = d.due <= 0 ? "Aapka koi paisa baaki nahi hai" : "Neeche se pay karein";
+  $("payBtn").classList.toggle("hidden", d.due <= 0);
+  $("history").innerHTML = d.history.map(h => {
+    const dt = new Date(h.created_at.replace(" ", "T") + "Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    return `<div class="row"><span>${dt}<small>${rupee(h.amount)}</small></span><span class="tag">Paid</span></div>`;
+  }).join("") || "<div class='msg'>Abhi koi payment nahi</div>";
+  $("loginView").classList.add("hidden");
+  $("dashView").classList.remove("hidden");
+}
+
+/* ---- Cashfree payment ---- */
+$("payBtn").onclick = async () => {
+  $("payBtn").disabled = true; say("msg3", "Payment page khul raha hai...");
+  try {
+    const { payment_session_id } = await api("/api/create-order", {}, true);
+    Cashfree({ mode: CASHFREE_MODE }).checkout({ paymentSessionId: payment_session_id, redirectTarget: "_self" });
+  } catch (e) { say("msg3", e.message, true); }
+  $("payBtn").disabled = false;
+};
+
+function logout() {
+  localStorage.removeItem("srb_token"); token = "";
+  $("dashView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+  $("stepOtp").classList.add("hidden");
+  $("stepName").classList.remove("hidden");
+  $("otp").value = "";
+}
+$("logoutBtn").onclick = logout;
+
+/* ---- Start ---- */
+loadNames();
+if (token) {
+  loadDash().then(() => {
+    if (new URLSearchParams(location.search).get("order_id")) {
+      $("paidBanner").classList.remove("hidden");
+      $("paidBanner").textContent = "Payment ho gaya to kuch der me due update ho jayega.";
+      history.replaceState({}, "", location.pathname);
+      setTimeout(loadDash, 5000);
+    }
+  });
+}
+</script>
+</body>
+</html>

@@ -40,6 +40,14 @@
   .tag .hi{color:var(--ok)}
   .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .out{background:rgba(255,255,255,.2);width:auto;padding:8px 14px;margin:0;font-size:13px}
+  .lbl{display:block;font-size:14px;margin:16px 0 6px}
+  #payAmt{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:22px;font-weight:600;outline:none}
+  .hint{font-size:12px;color:var(--mut);margin-top:6px}
+  .chip{width:auto;background:#eef2ff;color:var(--pri);padding:8px 14px;font-size:13px;margin-top:8px}
+  .chip .hi{color:var(--pri);display:inline;margin-left:4px}
+  .duedate{font-size:14px;margin-top:8px;color:var(--mut)}
+  .duedate.late,.duedate.late .hi{color:var(--bad);font-weight:600}
+  .tag.cash{background:#fff4e0;color:#b36b00}.tag.cash .hi{color:#b36b00}
   .banner{background:#e6f7ee;color:var(--ok);padding:10px;text-align:center;font-size:14px;font-weight:600}
   .banner .hi{color:var(--ok)}
 </style>
@@ -85,7 +93,14 @@
         <div>Amount due<span class="hi">(आपको कितना देना है)</span></div>
         <div class="due" id="dueAmt">₹0</div>
         <div id="dueNote"></div>
-        <button id="payBtn">Pay Now<span class="hi">(अभी पेमेंट करें)</span></button>
+        <div id="dueDate" class="duedate hidden"></div>
+        <div id="payBox">
+          <label class="lbl" for="payAmt">Amount to pay<span class="hi">(भुगतान की राशि)</span></label>
+          <input id="payAmt" type="number" inputmode="numeric" step="1">
+          <button type="button" class="chip" id="fullBtn">Pay full<span class="hi">(पूरा दें)</span></button>
+          <div class="hint" id="payHint"></div>
+          <button id="payBtn">Pay Now<span class="hi">(अभी पेमेंट करें)</span></button>
+        </div>
         <div class="msg" id="msg3"></div>
       </div>
       <div class="card">
@@ -106,6 +121,9 @@ let tenantId = null;
 let token = localStorage.getItem("srb_token") || "";
 
 const rupee = v => "₹" + Number(v).toLocaleString("en-IN");
+const state = { due: 0, min: 100 };
+const fmtDate = s => new Date(s).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+const fmtDT = s => new Date(s.replace(" ", "T") + "Z").toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // pair = [English, Hindi]
 const bi = p => Array.isArray(p) ? `${esc(p[0])}${p[1] ? `<span class="hi">${esc(p[1])}</span>` : ""}` : esc(p);
@@ -124,7 +142,11 @@ const ERR = [
   ["Dobara login",    ["Please log in again.", "(कृपया दोबारा लॉगिन करें।)"]],
   ["Internet ya",     ["Internet or server problem.", "(इंटरनेट या सर्वर की दिक्कत।)"]],
 ];
-const tr = m => { const f = ERR.find(x => m.includes(x[0])); return f ? f[1] : ["Something went wrong.", "(कुछ गड़बड़ हुई।)"]; };
+const tr = m => {
+  if (m.includes("Amount range")) return [`Enter an amount between ${rupee(state.min)} and ${rupee(state.due)}.`, `(${rupee(state.min)} से ${rupee(state.due)} के बीच राशि डालें।)`];
+  const f = ERR.find(x => m.includes(x[0]));
+  return f ? f[1] : ["Something went wrong.", "(कुछ गड़बड़ हुई।)"];
+};
 
 async function api(path, body, auth) {
   const opt = { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" } };
@@ -134,7 +156,7 @@ async function api(path, body, auth) {
   try { r = await fetch(API_BASE + path, opt); }
   catch { const e = new Error("Internet ya server"); e.status = 0; throw e; }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error || "error"); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(j.error || "error"); e.status = r.status; e.hint = j.hint; throw e; }
   return j;
 }
 
@@ -196,10 +218,21 @@ async function loadDash() {
   $("dueNote").innerHTML = bi(d.due <= 0
     ? ["Nothing is pending. Thank you!", "(आपका कुछ बाकी नहीं है। धन्यवाद!)"]
     : ["Please pay below.", "(कृपया नीचे से पेमेंट करें।)"]);
-  $("payBtn").classList.toggle("hidden", d.due <= 0);
+  state.due = d.due; state.min = Math.min(100, d.due);
+  $("payBox").classList.toggle("hidden", d.due <= 0);
+  $("payAmt").value = d.due; $("payAmt").min = state.min; $("payAmt").max = d.due;
+  $("payHint").innerHTML = bi([`Minimum ${rupee(state.min)}, maximum ${rupee(d.due)}`, `(कम से कम ${rupee(state.min)}, अधिकतम ${rupee(d.due)})`]);
+  const dd = $("dueDate");
+  if (d.due > 0 && d.due_date) {
+    const todayIST = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+    const late = d.due_date < todayIST, ds = fmtDate(d.due_date + "T00:00:00");
+    dd.className = "duedate" + (late ? " late" : "");
+    dd.innerHTML = bi([`Due date: ${ds}${late ? " (overdue)" : ""}`, `(अंतिम तारीख: ${ds}${late ? " (देरी हो गई)" : ""})`]);
+  } else dd.className = "duedate hidden";
   $("history").innerHTML = d.history.map(h => {
-    const dt = new Date(h.created_at.replace(" ", "T") + "Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-    return `<div class="row"><span>${dt}<span class="hi">${rupee(h.amount)}</span></span><span class="tag">Paid<span class="hi">(जमा)</span></span></div>`;
+    const cash = h.method === "CASH";
+    const tag = cash ? 'Cash<span class="hi">(नकद)</span>' : 'Online<span class="hi">(ऑनलाइन)</span>';
+    return `<div class="row"><span>${fmtDT(h.paid_at)}<span class="hi">${rupee(h.amount)}</span></span><span class="tag${cash ? " cash" : ""}">${tag}</span></div>`;
   }).join("") || `<div class="msg">${bi(["No payments yet.", "(अभी कोई पेमेंट नहीं।)"])}</div>`;
   $("loginView").classList.add("hidden");
   $("dashView").classList.remove("hidden");
@@ -209,9 +242,11 @@ async function loadDash() {
 $("payBtn").onclick = async () => {
   $("payBtn").disabled = true; say("msg3", ["Opening payment page...", "(पेमेंट पेज खुल रहा है...)"]);
   try {
-    const { payment_session_id } = await api("/api/create-order", {}, true);
+    const amt = parseInt($("payAmt").value, 10);
+    if (!Number.isInteger(amt) || amt < state.min || amt > state.due) { say("msg3", tr("Amount range"), true); $("payBtn").disabled = false; return; }
+    const { payment_session_id } = await api("/api/create-order", { amount: amt }, true);
     Cashfree({ mode: CASHFREE_MODE }).checkout({ paymentSessionId: payment_session_id, redirectTarget: "_self" });
-  } catch (e) { say("msg3", tr(e.message), true); }
+  } catch (e) { const m = tr(e.message); say("msg3", [m[0] + (e.hint ? " [" + e.hint + "]" : ""), m[1]], true); }
   $("payBtn").disabled = false;
 };
 
@@ -224,6 +259,7 @@ function logout() {
   $("otp").value = "";
 }
 $("logoutBtn").onclick = logout;
+$("fullBtn").onclick = () => { $("payAmt").value = state.due; };
 
 /* ---- Start ---- */
 loadNames();

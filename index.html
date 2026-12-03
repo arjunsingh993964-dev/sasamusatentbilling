@@ -50,6 +50,7 @@
   .tag.cash{background:#fff4e0;color:#b36b00}.tag.cash .hi{color:#b36b00}
   .banner{background:#e6f7ee;color:var(--ok);padding:10px;text-align:center;font-size:14px;font-weight:600}
   .banner .hi{color:var(--ok)}
+  .banner.demo{background:#fff4e0;color:#b36b00}.banner.demo .hi{color:#b36b00}
   .hint.err{color:var(--bad);font-size:13px;font-weight:600}.hint.err .hi{color:var(--bad)}
   .monthinfo{font-size:14px;margin-top:10px;line-height:1.5;color:var(--txt)}
   .notice{border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px;font-weight:600}
@@ -78,6 +79,7 @@
         <h3>Select your name<span class="hi">(अपना नाम चुनें)</span></h3>
         <div class="names" id="names"><div class="msg">Loading...<span class="hi">(लोड हो रहा है...)</span></div></div>
         <button id="sendBtn" disabled>Send OTP<span class="hi">(OTP भेजें)</span></button>
+        <button class="ghost" id="demoBtn">Demo mode (no login)<span class="hi">(डेमो देखें, लॉगिन के बिना)</span></button>
         <div class="msg" id="msg1"></div>
       </div>
       <div class="card otp hidden" id="stepOtp">
@@ -133,6 +135,8 @@ const CASHFREE_MODE = "production"; // test: "sandbox"
 const $ = id => document.getElementById(id);
 let tenantId = null;
 let token = localStorage.getItem("srb_token") || "";
+let demo = false;          // demo mode: sample data only, no server, no real payment
+let demoData = null;
 
 const rupee = v => "₹" + Number(v).toLocaleString("en-IN");
 const state = { due: 0, min: 100 };
@@ -227,6 +231,10 @@ async function loadDash() {
   let d;
   try { d = await api("/api/me", null, true); }
   catch (e) { if (e.status === 401) logout(); return; }  // sirf galat/expired token par logout
+  render(d);
+}
+
+function render(d) {
   $("hello").innerHTML = `Hello, ${esc(d.name)}<span class="hi">(नमस्ते, ${esc(d.name)})</span>`;
   $("dueAmt").textContent = rupee(d.due);
   $("dueAmt").className = "due" + (d.due <= 0 ? " zero" : "");
@@ -271,12 +279,44 @@ async function loadDash() {
   $("dashView").classList.remove("hidden");
 }
 
+/* ---- Demo mode (sample data, no server call, no real money) ---- */
+$("demoBtn").onclick = () => {
+  demo = true;
+  const ist = new Date(Date.now() + 19800000);
+  const due = new Date(ist.getTime() + 5 * 86400000).toISOString().slice(0, 10);
+  demoData = {
+    name: "Demo Tenant",
+    due: 5000,
+    due_date: due,
+    current_month: ist.toISOString().slice(0, 7),
+    pending: [{ month: ist.toISOString().slice(0, 7), amount: 5000 }],
+    history: [
+      { paid_at: "2026-11-05 09:30:00", amount: 5000, method: "ONLINE" },
+      { paid_at: "2026-10-04 14:10:00", amount: 5000, method: "CASH" }
+    ]
+  };
+  const b = $("paidBanner");
+  b.className = "banner demo";
+  b.innerHTML = bi(["Demo mode: sample data, no real payment.", "(डेमो मोड: नमूना डेटा, असली पेमेंट नहीं।)"]);
+  render(demoData);
+};
+
 /* ---- Cashfree payment ---- */
 $("payBtn").onclick = async () => {
+  const amt = parseInt($("payAmt").value, 10);
+  const badAmt = !Number.isInteger(amt) || amt < state.min || amt > state.due;
+  if (demo) {   // simulated payment, nothing is sent anywhere
+    if (badAmt) { $("payHint").className = "hint err"; return; }
+    demoData.due -= amt;
+    demoData.pending = demoData.due > 0 ? [{ month: demoData.current_month, amount: demoData.due }] : [];
+    demoData.history.unshift({ paid_at: new Date().toISOString().slice(0, 19).replace("T", " "), amount: amt, method: "ONLINE" });
+    render(demoData);
+    say("msg3", ["Demo payment done (no real money used).", "(डेमो पेमेंट हो गया, असली पैसे नहीं कटे।)"]);
+    return;
+  }
   $("payBtn").disabled = true; say("msg3", ["Opening payment page...", "(पेमेंट पेज खुल रहा है...)"]);
   try {
-    const amt = parseInt($("payAmt").value, 10);
-    if (!Number.isInteger(amt) || amt < state.min || amt > state.due) { $("payHint").className = "hint err"; say("msg3", ""); $("payBtn").disabled = false; return; }
+    if (badAmt) { $("payHint").className = "hint err"; say("msg3", ""); $("payBtn").disabled = false; return; }
     const { payment_session_id } = await api("/api/create-order", { amount: amt }, true);
     Cashfree({ mode: CASHFREE_MODE }).checkout({ paymentSessionId: payment_session_id, redirectTarget: "_self" });
   } catch (e) { const m = tr(e.message); say("msg3", [m[0] + (e.hint ? " [" + e.hint + "]" : ""), m[1]], true); }
@@ -284,12 +324,14 @@ $("payBtn").onclick = async () => {
 };
 
 function logout() {
+  demo = false; demoData = null;
+  $("paidBanner").className = "banner hidden";
   localStorage.removeItem("srb_token"); token = "";
   $("dashView").classList.add("hidden");
   $("loginView").classList.remove("hidden");
   $("stepOtp").classList.add("hidden");
   $("stepName").classList.remove("hidden");
-  $("otp").value = "";
+  $("otp").value = ""; say("msg3", "");
 }
 $("logoutBtn").onclick = logout;
 $("fullBtn").onclick = () => { $("payAmt").value = state.due; $("payHint").className = "hint hidden"; };
